@@ -2289,6 +2289,12 @@
     .fp-skip { background:none; border:none; color:var(--text3); cursor:pointer; width:32px; height:32px; display:inline-flex; align-items:center; justify-content:center; flex:none; }
     .fp-skip:hover { color:var(--text); }
     @media (max-width:520px) { .fp-row { grid-template-columns:1fr; } }
+
+    /* top 10 export */
+    .ex-btn { margin-left:auto; display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:0 14px; cursor:pointer; }
+    .ex-bar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+    .ex-preview { display:block; width:100%; max-width:440px; height:auto; margin:0 auto; }
+    .ex-text { width:100%; resize:vertical; font-size:13px; line-height:1.55; }
   </style>
 </head>
 <body class="dark">
@@ -5511,7 +5517,11 @@
     const [skip, setSkip] = React.useState([]);
     React.useEffect(() => { try { localStorage.setItem(FP_KEY, JSON.stringify({ hours, mins, spare, list, onlyBoard })); } catch {} }, [hours, mins, spare, list, onlyBoard]);
 
-    const boardSet = React.useMemo(() => new Set(list.split('\n').map(fpNorm).filter(x => x.length > 1)), [list]);
+    // a title matches when a pasted line is exactly it, or (for longer titles) contains it, so a whole copied page works
+    const boardSet = React.useMemo(() => {
+      const lines = list.split('\n').map(fpNorm).filter(x => x.length > 1);
+      return { size:lines.length, has:n => lines.some(l => l === n || (n.length >= 8 && l.includes(n)) || (l.startsWith(n) && /\d/.test(l[n.length] || ''))) };
+    }, [list]);
     const withTime = films.filter(m => parseInt(m.runtime) > 0 && !skip.includes(m.id));
     const onBoard = withTime.filter(m => boardSet.has(fpNorm(m.title)));
     const pool = onlyBoard && boardSet.size ? onBoard : withTime;
@@ -5562,8 +5572,8 @@
 
             <details className="fp-board" open={!!list.trim()}>
               <summary>On the plane{boardSet.size ? ` · ${onBoard.length} of your unrated films matched` : ''}</summary>
-              <p className="fp-help">No airline publishes a machine-readable film list, and the catalogue changes monthly. Copy titles from the airline's entertainment page or the seat-back menu, paste them here one per line, and the planner will only pick films that match.
-                {' '}<a href="https://www.cathaypacific.com/cx/en_HK/inspiration/cathay-stories/cathay-pacific-inflight-entertainment-2026.html" target="_blank" rel="noopener noreferrer">Cathay Pacific monthly guide</a></p>
+              <p className="fp-help">No airline publishes a machine-readable film list, and the catalogue changes monthly. Open the airline's entertainment site, select the film list (Ctrl+A, Ctrl+C), and paste it here. Extra text such as years and runtimes is fine. The planner will only pick films it finds in the list.
+                {' '}<a href="https://entertainment.cathaypacific.com/movies" target="_blank" rel="noopener noreferrer">Cathay Pacific entertainment</a></p>
               <textarea className="mv-form-in" rows="6" value={list} onChange={e => setList(e.target.value)} placeholder={'Past Lives\nA Ghost Story\nLeave No Trace'} />
               <label className="fp-check"><input type="checkbox" checked={onlyBoard} onChange={e => setOnlyBoard(e.target.checked)} disabled={!boardSet.size} /> Only suggest films on the plane</label>
               {boardSet.size > 0 && onBoard.length > 0 && <div className="fp-matches">{onBoard.map(m => <button key={m.id} className="subnav-chip" onClick={() => onOpen(m)}>{m.title} · {fpFmt(parseInt(m.runtime))}</button>)}</div>}
@@ -5591,6 +5601,127 @@
           <div className="modal-footer">
             <button className="btn-cancel" onClick={onClose}>Close</button>
             <button className="btn-save" onClick={() => setSeed(s => s + 1)} disabled={!suggestions.length}>Shuffle options</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ── EXPORT TOP 10: a shareable graphic or a plain text list ───────── */
+  const exStars = r => r ? '★'.repeat(Math.floor(r)) + (r % 1 ? '½' : '') : '';
+  const exDetails = m => [m.releaseYear, m.director, m.runtime ? `${m.runtime} min` : null].filter(Boolean).join(' · ');
+  const exText = list => [list.title, '', ...list.items.map((m, i) => [
+    `${i + 1}. ${m.title}${m.releaseYear ? ` (${m.releaseYear})` : ''}${m.rating ? `  ${exStars(m.rating)}` : ''}`,
+    [m.director ? `Directed by ${m.director}` : null, m.writer ? `Written by ${m.writer}` : null, (m.genres || []).slice(0, 2).join(', '), m.runtime ? `${m.runtime} min` : null].filter(Boolean).join(' · '),
+  ].filter(Boolean).join('\n   '))].join('\n');
+
+  // cors=1 keeps this request apart from the non-CORS copy the page has cached, which would block the canvas export
+  const exPoster = path => new Promise(res => {
+    if (!path) return res(null);
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => res(img);
+    img.onerror = () => res(null);
+    img.src = TMDB_IMG + path + '?cors=1';
+  });
+
+  function exWrap(ctx, text, max, lines) {
+    const words = String(text).split(' '), out = [''];
+    for (const w of words) {
+      const next = out[out.length - 1] ? out[out.length - 1] + ' ' + w : w;
+      if (ctx.measureText(next).width <= max || !out[out.length - 1]) out[out.length - 1] = next;
+      else out.push(w);
+    }
+    const kept = out.slice(0, lines);
+    if (out.length > lines) kept[lines - 1] += '…';
+    return kept.map(l => { let t = l; while (t.length > 1 && ctx.measureText(t).width > max) t = t.replace(/.…?$/, '…'); return t; });
+  }
+
+  async function exDraw(list) {
+    const posters = await Promise.all(list.items.map(m => exPoster(m.posterPath)));
+    const W = 1080, TOP = 200, ROW = 176, H = TOP + list.items.length * ROW + 56;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    const font = getComputedStyle(document.body).fontFamily;
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#e06c1c';
+    const set = (weight, size, color) => { ctx.font = `${weight} ${size}px ${font}`; ctx.fillStyle = color; };
+    ctx.fillStyle = '#111111'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = accent; ctx.fillRect(56, 56, 44, 8);
+    ctx.textBaseline = 'alphabetic';
+    set(700, 60, '#ffffff'); ctx.fillText(list.title, 56, 138);
+    set(400, 26, '#b4b4b4'); ctx.fillText(new Date().toLocaleDateString('en-AU', { day:'numeric', month:'long', year:'numeric' }), 56, 176);
+    list.items.forEach((m, i) => {
+      const y = TOP + i * ROW;
+      ctx.fillStyle = '#222222'; ctx.fillRect(40, y + 8, W - 80, ROW - 12);
+      set(400, 52, i < 3 ? '#ffffff' : '#949494'); ctx.textAlign = 'center'; ctx.fillText(String(i + 1), 100, y + 102); ctx.textAlign = 'left';
+      const img = posters[i];
+      if (img) ctx.drawImage(img, 164, y + 20, 96, 140);
+      else { ctx.fillStyle = '#333333'; ctx.fillRect(164, y + 20, 96, 140); }
+      const x = 288, max = W - x - 72;
+      set(600, 32, '#ffffff');
+      const title = exWrap(ctx, m.title, max, 2);
+      title.forEach((l, j) => ctx.fillText(l, x, y + 56 + j * 38));
+      let ty = y + 56 + (title.length - 1) * 38 + 36;
+      set(400, 23, '#b4b4b4'); ctx.fillText(exWrap(ctx, exDetails(m), max, 1)[0], x, ty);
+      ty += 36;
+      if (m.rating) { set(400, 26, accent); ctx.fillText(exStars(m.rating), x, ty); }
+      const genres = (m.genres || []).slice(0, 2).join(', ');
+      if (genres) { const off = m.rating ? (set(400, 26, accent), ctx.measureText(exStars(m.rating)).width + 20) : 0; set(400, 22, '#949494'); ctx.fillText(exWrap(ctx, genres, max - off, 1)[0], x + off, ty); }
+    });
+    return new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('Could not create the image')), 'image/png'));
+  }
+
+  function ExportTopModal({ lists, initial, onClose }) {
+    const [key, setKey] = React.useState(lists.some(l => l.key === initial) ? initial : (lists[0] || {}).key);
+    const [mode, setMode] = React.useState('image');
+    const [image, setImage] = React.useState(null);   // { blob, url }
+    const [err, setErr] = React.useState('');
+    const [copied, setCopied] = React.useState(false);
+    const list = lists.find(l => l.key === key);
+    const text = list ? exText(list) : '';
+    const fileName = list ? list.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.png' : '';
+
+    React.useEffect(() => {
+      let dead = false, url = null;
+      setImage(null); setErr(''); setCopied(false);
+      if (list) exDraw(list).then(blob => { if (dead) return; url = URL.createObjectURL(blob); setImage({ blob, url }); }).catch(e => { if (!dead) setErr(e.message); });
+      return () => { dead = true; if (url) URL.revokeObjectURL(url); };
+    }, [key]);
+
+    const file = image ? new File([image.blob], fileName, { type:'image/png' }) : null;
+    const canShare = !!(file && navigator.canShare && navigator.canShare({ files:[file] }));
+    const download = () => { const a = document.createElement('a'); a.href = image.url; a.download = fileName; document.body.appendChild(a); a.click(); a.remove(); };
+    const copy = () => navigator.clipboard.writeText(text).then(() => setCopied(true)).catch(() => setErr('Could not copy. Select the text and copy it by hand.'));
+
+    return (
+      <div className="overlay" onClick={e => e.target === e.currentTarget && onClose()}>
+        <div className="modal" style={{ maxWidth:620 }}>
+          <div className="modal-hdr">
+            <div className="modal-title">Export Top 10</div>
+            <button className="modal-close" onClick={onClose} aria-label="Close"><Icon name="x" size={18} /></button>
+          </div>
+          <div className="modal-body" style={{ maxHeight:'72vh', overflowY:'auto' }}>
+            {!list ? <div className="fp-empty">Nothing ranked yet. Rank films in a year, or add some to your all-time list.</div> : <>
+              <div className="ex-bar">
+                <select className="mv-unrated-sort" value={key} onChange={e => setKey(e.target.value)} aria-label="Which list">
+                  {lists.map(l => <option key={l.key} value={l.key}>{l.label} ({l.items.length})</option>)}
+                </select>
+                <div className="mv-view-toggle">
+                  <button className={`mv-vtab ${mode === 'image' ? 'active' : ''}`} onClick={() => setMode('image')}>Graphic</button>
+                  <button className={`mv-vtab ${mode === 'text' ? 'active' : ''}`} onClick={() => setMode('text')}>Text list</button>
+                </div>
+              </div>
+              {err && <div className="fp-empty">{err}</div>}
+              {mode === 'image'
+                ? (image ? <img className="ex-preview" src={image.url} alt={list.title} /> : !err && <div className="fp-empty">Drawing your list…</div>)
+                : <textarea className="mv-form-in ex-text" readOnly rows="18" value={text} />}
+            </>}
+          </div>
+          <div className="modal-footer">
+            <button className="btn-cancel" onClick={onClose}>Close</button>
+            {list && mode === 'text' && <button className="btn-save" onClick={copy}>{copied ? 'Copied' : 'Copy list'}</button>}
+            {list && mode === 'image' && canShare && <button className="btn-cancel" onClick={() => navigator.share({ files:[file], title:list.title }).catch(() => {})}>Share</button>}
+            {list && mode === 'image' && <button className="btn-save" disabled={!image} onClick={download}>Download image</button>}
           </div>
         </div>
       </div>
@@ -5997,6 +6128,7 @@
     const [bulkAddModal, setBulkAddModal] = React.useState(false);
     const [dupesModal, setDupesModal] = React.useState(false);
     const [flightOpen, setFlightOpen] = React.useState(false);
+    const [exportKey, setExportKey] = React.useState(null);   // null | 'alltime' | watch year
     const [search, setSearch] = React.useState('');
     const [dragId, setDragId] = React.useState(null);
     const [dragOver, setDragOver] = React.useState(null);
@@ -7011,6 +7143,7 @@
               <div style={{display:'flex',alignItems:'baseline',gap:12,marginBottom:8}}>
                 <div style={{fontSize:20,fontWeight:800}}>{year} Top 10</div>
                 <div style={{fontSize:13,color:'var(--text2)'}}>{ranked.length}/10 ranked</div>
+                {ranked.length > 0 && <button className="ghost-btn ex-btn" onClick={()=>setExportKey(String(year))}><Icon name="download" size={14} /> Export</button>}
               </div>
               <div style={{fontSize:11,color:'var(--text3)',marginBottom:14}}>Drag to reorder (press and hold on touch) · Click the # to remove from ranking</div>
               <div className="mv-rank-list">
@@ -7088,6 +7221,7 @@
               <div className="mv-at-header-tabs">
                 <button className={`mv-at-htab ${atTab==='films'?'active':''}`} onClick={()=>setAtTab('films')}>Top Films</button>
                 <button className={`mv-at-htab ${atTab==='directors'?'active':''}`} onClick={()=>setAtTab('directors')}>Directors</button>
+                {allTimeMovies.length > 0 && <button className="ghost-btn ex-btn" onClick={()=>setExportKey('alltime')}><Icon name="download" size={14} /> Export</button>}
               </div>
 
               {atTab==='films' && (
@@ -7227,6 +7361,15 @@
             onClose={()=>setBulkAddModal(false)}
           />
         )}
+        {exportKey && (() => {
+          const wyOf = m => m.watchDate ? parseInt(m.watchDate) : m.trackYear;
+          const years = [...new Set(movies.filter(m => m.yearRank != null).map(wyOf).filter(Boolean))].sort((a, b) => b - a);
+          const lists = [
+            ...(allTimeMovies.length ? [{ key:'alltime', label:'All time', title:'My all-time Top 10', items:allTimeMovies.slice(0, 10) }] : []),
+            ...years.map(y => ({ key:String(y), label:String(y), title:`My Top 10 of ${y}`, items:movies.filter(m => wyOf(m) === y && m.yearRank != null).sort((a, b) => a.yearRank - b.yearRank).slice(0, 10) })),
+          ].map(l => l.items.length < 10 ? { ...l, title:l.title.replace('Top 10', `Top ${l.items.length}`) } : l);
+          return <ExportTopModal lists={lists} initial={exportKey} onClose={() => setExportKey(null)} />;
+        })()}
         {flightOpen && (
           <FlightPlannerModal
             films={movies.filter(m => m.rating == null)}
