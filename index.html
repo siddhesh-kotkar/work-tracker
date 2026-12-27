@@ -2293,7 +2293,10 @@
     /* top 10 export */
     .ex-btn { margin-left:auto; display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:0 14px; cursor:pointer; }
     .ex-bar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
-    .ex-preview { display:block; width:100%; max-width:440px; height:auto; margin:0 auto; }
+    .ex-preview { display:block; width:100%; height:auto; }
+    .ex-modal { max-width:none !important; }
+    @media (min-width:821px) { .ex-modal { width:min(920px, 92vw) !important; } }
+    .ex-modal .modal-body { max-height:none !important; }
     .ex-text { width:100%; resize:vertical; font-size:13px; line-height:1.55; }
   </style>
 </head>
@@ -5609,21 +5612,23 @@
 
   /* ── EXPORT TOP 10: a shareable graphic or a plain text list ───────── */
   const exStars = r => r ? '★'.repeat(Math.floor(r)) + (r % 1 ? '½' : '') : '';
-  const exDetails = m => [m.releaseYear, m.director, m.runtime ? `${m.runtime} min` : null].filter(Boolean).join(' · ');
-  const exText = list => [list.title, '', ...list.items.map((m, i) => [
-    `${i + 1}. ${m.title}${m.releaseYear ? ` (${m.releaseYear})` : ''}${m.rating ? `  ${exStars(m.rating)}` : ''}`,
+  const exLine = (m, mark) => [
+    `${mark} ${m.title}${m.releaseYear ? ` (${m.releaseYear})` : ''}${m.rating ? `  ${exStars(m.rating)}` : ''}`,
     [m.director ? `Directed by ${m.director}` : null, m.writer ? `Written by ${m.writer}` : null, (m.genres || []).slice(0, 2).join(', '), m.runtime ? `${m.runtime} min` : null].filter(Boolean).join(' · '),
-  ].filter(Boolean).join('\n   '))].join('\n');
+  ].filter(Boolean).join('\n   ');
+  const exText = list => [list.title, '', ...list.items.map((m, i) => exLine(m, `${i + 1}.`)),
+    ...(list.hm.length ? ['', 'Honourable mentions', '', ...list.hm.map(m => exLine(m, '-'))] : [])].join('\n');
 
   // cors=1 keeps this request apart from the non-CORS copy the page has cached, which would block the canvas export
-  const exPoster = path => new Promise(res => {
+  const exLoad = (path, size) => new Promise(res => {
     if (!path) return res(null);
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => res(img);
     img.onerror = () => res(null);
-    img.src = TMDB_IMG + path + '?cors=1';
+    img.src = `https://image.tmdb.org/t/p/${size}${path}?cors=1`;
   });
+  const exPoster = async (path, hero) => (hero && await exLoad(path, 'original')) || exLoad(path, 'w780');
 
   function exWrap(ctx, text, max, lines) {
     const words = String(text).split(' '), out = [''];
@@ -5637,38 +5642,86 @@
     return kept.map(l => { let t = l; while (t.length > 1 && ctx.measureText(t).width > max) t = t.replace(/.…?$/, '…'); return t; });
   }
 
+  // poster wall: #1 spans two columns, #2-5 sit beside it, #6-10 run underneath, then smaller honourable mentions
   async function exDraw(list) {
-    const posters = await Promise.all(list.items.map(m => exPoster(m.posterPath)));
-    const W = 1080, TOP = 200, ROW = 176, H = TOP + list.items.length * ROW + 56;
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const items = list.items, hm = list.hm;
+    const [posters, hmPosters] = await Promise.all([
+      Promise.all(items.map((m, i) => exPoster(m.posterPath, i === 0))),
+      Promise.all(hm.map(m => exLoad(m.posterPath, 'w500'))),
+    ]);
+    const W = 2160, PAD = 80, GAP = 40, ROW = 76, TOP = 236, IN = W - PAD * 2;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = 10;
     const ctx = cv.getContext('2d');
     const font = getComputedStyle(document.body).fontFamily;
     const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#e06c1c';
     const set = (weight, size, color) => { ctx.font = `${weight} ${size}px ${font}`; ctx.fillStyle = color; };
+
+    // caption sizes (first = first title baseline, meta / stars = distance to the next baseline)
+    const SIZES = {
+      hero: { title:72, lead:80, first:84, meta:64, metaSize:44, stars:66, starSize:50 },
+      main: { title:38, lead:44, first:56, meta:42, metaSize:30, stars:42, starSize:34 },
+      mini: { title:32, lead:38, first:48, meta:36, metaSize:26, stars:36, starSize:28 },
+    };
+    const caption = (m, rank, w) => {
+      const z = SIZES[rank === 1 ? 'hero' : rank ? 'main' : 'mini'];
+      set(600, z.title, '#ffffff');
+      const lines = exWrap(ctx, rank ? `${rank}. ${m.title}` : m.title, w, 2);
+      return { z, lines, h:z.first + (lines.length - 1) * z.lead + z.meta + (m.rating ? z.stars : 0) };
+    };
+    const rowCap = (ms, from, w) => Math.max(0, ...ms.map((m, i) => caption(m, from ? from + i : 0, w).h));
+
+    // #1 keeps its 2:3 shape and ends level with the second row, so the small column width depends on the first row's caption
+    let w4 = (IN - GAP * 3) / 4, cap1 = 0;
+    for (let i = 0; i < 6; i++) { cap1 = rowCap(items.slice(1, 3), 2, w4); w4 = (IN - GAP * 2 - (cap1 + ROW) / 1.5) / 4; }
+    const h4 = w4 * 1.5, heroW = IN - GAP * 2 - w4 * 2, heroH = heroW * 1.5;
+    const capUpper = Math.max(caption(items[0], 1, heroW).h, rowCap(items.slice(3, 5), 4, w4));
+    const w5 = (IN - GAP * 4) / 5, h5 = w5 * 1.5;
+    const y6 = TOP + heroH + capUpper + ROW;
+    const endTop = items.length > 5 ? y6 + h5 + rowCap(items.slice(5), 6, w5) : TOP + heroH + capUpper;
+
+    const spare = c => Math.ceil(hm.length / c) * c - hm.length;
+    const cols = hm.length <= 7 ? Math.max(5, hm.length) : [7, 6, 8].reduce((best, c) => spare(c) < spare(best) ? c : best);
+    const wm = (IN - GAP * (cols - 1)) / cols, hmH = wm * 1.5;
+    const hmHead = endTop + ROW + 70;   // heading baseline
+    const hmRows = [];
+    let y = hmHead + 44;
+    for (let i = 0; i < hm.length; i += cols) { hmRows.push({ y, from:i }); y += hmH + rowCap(hm.slice(i, i + cols), 0, wm) + ROW; }
+
+    const H = Math.round((hm.length ? y - ROW : endTop) + PAD);
+    cv.height = H;   // resizing clears the canvas state, so everything is drawn from here
+    ctx.imageSmoothingQuality = 'high';
     ctx.fillStyle = '#111111'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = accent; ctx.fillRect(56, 56, 44, 8);
-    ctx.textBaseline = 'alphabetic';
-    set(700, 60, '#ffffff'); ctx.fillText(list.title, 56, 138);
-    set(400, 26, '#b4b4b4'); ctx.fillText(new Date().toLocaleDateString('en-AU', { day:'numeric', month:'long', year:'numeric' }), 56, 176);
-    list.items.forEach((m, i) => {
-      const y = TOP + i * ROW;
-      ctx.fillStyle = '#222222'; ctx.fillRect(40, y + 8, W - 80, ROW - 12);
-      set(400, 52, i < 3 ? '#ffffff' : '#949494'); ctx.textAlign = 'center'; ctx.fillText(String(i + 1), 100, y + 102); ctx.textAlign = 'left';
+    set(700, 120, '#ffffff'); ctx.fillText(list.title, PAD - 6, PAD + 88);
+
+    const cell = (m, img, rank, x, top, w, h) => {
+      if (img) {
+        const k = Math.max(w / img.width, h / img.height), sw = w / k, sh = h / k;
+        ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x, top, w, h);
+      } else {
+        ctx.fillStyle = '#2a2a2a'; ctx.fillRect(x, top, w, h);
+      }
+      const { z, lines } = caption(m, rank, w);
+      let ty = top + h + z.first;
+      lines.forEach((l, i) => ctx.fillText(l, x, ty + i * z.lead));
+      ty += (lines.length - 1) * z.lead + z.meta;
+      const meta = [m.releaseYear, m.director, rank === 1 && m.runtime ? `${m.runtime} min` : null].filter(Boolean).join(' · ');
+      let fs = z.metaSize; set(400, fs, '#b4b4b4');
+      while (fs > 20 && ctx.measureText(meta).width > w) set(400, --fs, '#b4b4b4');   // shrink before cutting a name short
+      ctx.fillText(exWrap(ctx, meta, w, 1)[0], x, ty);
+      if (m.rating) { set(400, z.starSize, accent); ctx.fillText(exStars(m.rating), x, ty + z.stars); }
+    };
+
+    items.forEach((m, i) => {
       const img = posters[i];
-      if (img) ctx.drawImage(img, 164, y + 20, 96, 140);
-      else { ctx.fillStyle = '#333333'; ctx.fillRect(164, y + 20, 96, 140); }
-      const x = 288, max = W - x - 72;
-      set(600, 32, '#ffffff');
-      const title = exWrap(ctx, m.title, max, 2);
-      title.forEach((l, j) => ctx.fillText(l, x, y + 56 + j * 38));
-      let ty = y + 56 + (title.length - 1) * 38 + 36;
-      set(400, 23, '#b4b4b4'); ctx.fillText(exWrap(ctx, exDetails(m), max, 1)[0], x, ty);
-      ty += 36;
-      if (m.rating) { set(400, 26, accent); ctx.fillText(exStars(m.rating), x, ty); }
-      const genres = (m.genres || []).slice(0, 2).join(', ');
-      if (genres) { const off = m.rating ? (set(400, 26, accent), ctx.measureText(exStars(m.rating)).width + 20) : 0; set(400, 22, '#949494'); ctx.fillText(exWrap(ctx, genres, max - off, 1)[0], x + off, ty); }
+      if (i === 0) return cell(m, img, 1, PAD, TOP, heroW, heroH);
+      if (i < 5) return cell(m, img, i + 1, PAD + heroW + GAP + ((i - 1) % 2) * (w4 + GAP), i < 3 ? TOP : TOP + heroH - h4, w4, h4);
+      cell(m, img, i + 1, PAD + (i - 5) * (w5 + GAP), y6, w5, h5);
     });
-    return new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('Could not create the image')), 'image/png'));
+    if (hm.length) {
+      set(700, 64, '#ffffff'); ctx.fillText('Honourable mentions', PAD - 3, hmHead);
+      hmRows.forEach(r => hm.slice(r.from, r.from + cols).forEach((m, i) => cell(m, hmPosters[r.from + i], 0, PAD + i * (wm + GAP), r.y, wm, hmH)));
+    }
+    return new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('Could not create the image')), 'image/jpeg', 0.92));
   }
 
   function ExportTopModal({ lists, initial, onClose }) {
@@ -5679,7 +5732,7 @@
     const [copied, setCopied] = React.useState(false);
     const list = lists.find(l => l.key === key);
     const text = list ? exText(list) : '';
-    const fileName = list ? list.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.png' : '';
+    const fileName = list ? list.title.toLowerCase().replace(/'/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.jpg' : '';
 
     React.useEffect(() => {
       let dead = false, url = null;
@@ -5688,14 +5741,14 @@
       return () => { dead = true; if (url) URL.revokeObjectURL(url); };
     }, [key]);
 
-    const file = image ? new File([image.blob], fileName, { type:'image/png' }) : null;
+    const file = image ? new File([image.blob], fileName, { type:'image/jpeg' }) : null;
     const canShare = !!(file && navigator.canShare && navigator.canShare({ files:[file] }));
     const download = () => { const a = document.createElement('a'); a.href = image.url; a.download = fileName; document.body.appendChild(a); a.click(); a.remove(); };
     const copy = () => navigator.clipboard.writeText(text).then(() => setCopied(true)).catch(() => setErr('Could not copy. Select the text and copy it by hand.'));
 
     return (
       <div className="overlay" onClick={e => e.target === e.currentTarget && onClose()}>
-        <div className="modal" style={{ maxWidth:620 }}>
+        <div className="modal ex-modal">
           <div className="modal-hdr">
             <div className="modal-title">Export Top 10</div>
             <button className="modal-close" onClick={onClose} aria-label="Close"><Icon name="x" size={18} /></button>
@@ -7365,8 +7418,8 @@
           const wyOf = m => m.watchDate ? parseInt(m.watchDate) : m.trackYear;
           const years = [...new Set(movies.filter(m => m.yearRank != null).map(wyOf).filter(Boolean))].sort((a, b) => b - a);
           const lists = [
-            ...(allTimeMovies.length ? [{ key:'alltime', label:'All time', title:'My all-time Top 10', items:allTimeMovies.slice(0, 10) }] : []),
-            ...years.map(y => ({ key:String(y), label:String(y), title:`My Top 10 of ${y}`, items:movies.filter(m => wyOf(m) === y && m.yearRank != null).sort((a, b) => a.yearRank - b.yearRank).slice(0, 10) })),
+            ...(allTimeMovies.length ? [{ key:'alltime', label:'All time', title:"Sidd's all-time Top 10", items:allTimeMovies.slice(0, 10), hm:allTimeMovies.slice(10) }] : []),
+            ...years.map(y => ({ key:String(y), label:String(y), title:`Sidd's Top 10 of ${y}`, items:movies.filter(m => wyOf(m) === y && m.yearRank != null).sort((a, b) => a.yearRank - b.yearRank).slice(0, 10), hm:movies.filter(m => wyOf(m) === y && m.yearRank == null && m.honourableMention).sort((a, b) => (b.rating || 0) - (a.rating || 0) || a.title.localeCompare(b.title)) })),
           ].map(l => l.items.length < 10 ? { ...l, title:l.title.replace('Top 10', `Top ${l.items.length}`) } : l);
           return <ExportTopModal lists={lists} initial={exportKey} onClose={() => setExportKey(null)} />;
         })()}
