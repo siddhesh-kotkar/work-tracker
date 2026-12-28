@@ -2290,6 +2290,63 @@
     .fp-skip:hover { color:var(--text); }
     @media (max-width:520px) { .fp-row { grid-template-columns:1fr; } }
 
+    /* ranking wall: mirrors the exported graphic */
+    .rw-help { font-size:13px; color:var(--text2); margin:0 0 16px; }
+    .rw { max-width:920px; min-width:0; --rw-gap:20px; }
+    .rw-top { display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,1.08fr) minmax(0,1fr) minmax(0,1fr); grid-template-rows:repeat(4,auto); column-gap:var(--rw-gap); }
+    .rw-row { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); column-gap:var(--rw-gap); }
+    .rw-hm { display:grid; grid-template-columns:repeat(var(--rw-cols),minmax(0,1fr)); column-gap:var(--rw-gap); }
+    .rw-cell { min-width:0; cursor:grab; }
+    .rw-top .rw-cell { display:grid; grid-template-rows:subgrid; grid-row:span 2; }
+    .rw-top .rw-hero { grid-column:1 / 3; grid-row:1 / 5; }
+    .rw-top .rw-hero .rw-poster { grid-row:1 / 4; aspect-ratio:auto; }
+    .rw-p2, .rw-p3 { grid-row:1 / 3 !important; } .rw-p4, .rw-p5 { grid-row:3 / 5 !important; }
+    .rw-p2, .rw-p4 { grid-column:3; } .rw-p3, .rw-p5 { grid-column:4; }
+    .rw-poster { position:relative; aspect-ratio:2 / 3; background:var(--surface2); display:flex; align-items:center; justify-content:center; color:var(--text3); overflow:hidden; }
+    .rw-poster img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+    .rw-cap { display:flex; gap:9px; padding:11px 0 26px; min-width:0; }
+    .rw-n { font-family:var(--font-display); font-weight:700; font-size:38px; line-height:.86; letter-spacing:-.02em; color:var(--text); flex:none; }
+    .rw-info { min-width:0; flex:1; }
+    .rw-title { font-size:15px; font-weight:600; line-height:1.25; color:var(--text); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .rw-cell:hover .rw-title { text-decoration:underline; text-underline-offset:3px; }
+    .rw-meta { font-size:13px; color:var(--text2); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .rw-line { display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-top:4px; }
+    .rw-hero .rw-cap { gap:16px; }
+    .rw-hero .rw-n { font-size:80px; }
+    .rw-hero .rw-title { font-size:28px; letter-spacing:-.015em; line-height:1.15; }
+    .rw-hero .rw-meta { font-size:16px; margin-top:4px; }
+    .rw-mini .rw-n { font-size:24px; }
+    .rw-mini .rw-title { font-size:14px; } .rw-mini .rw-meta { font-size:12.5px; }
+    .rw-hm-title { font-family:var(--font-display); font-size:24px; font-weight:600; letter-spacing:-.02em; margin:8px 0 16px; }
+    .rw-x { position:absolute; top:0; right:0; width:36px; height:36px; display:flex; align-items:center; justify-content:center; border:none; background:rgba(0,0,0,.72); color:#fff; opacity:0; }
+    .rw-cell:hover .rw-x, .rw-x:focus-visible, .rw-cell:focus-visible .rw-x { opacity:1; }
+    @media (hover:none) { .rw-x { opacity:1; } }
+    .rw-acts { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+    .rw-acts .mv-hm-btn { color:var(--text2); min-height:30px; }
+    .rw-slot { cursor:default; }
+    .rw-slot .rw-poster { background:var(--surface); }
+    .rw-slot .rw-n { color:var(--text3); }
+    .rw-cell.dragging { opacity:.35; }
+    .rw-cell.drag-over .rw-poster { outline:3px solid var(--accent); outline-offset:3px; }
+    @media (min-width:1280px) {
+      .rw-split { display:grid; grid-template-columns:minmax(0,920px) minmax(300px,1fr); gap:48px; align-items:start; }
+      .rw-split .mv-rank-unranked-section { margin-top:0; position:sticky; top:72px; max-height:calc(100vh - 96px); overflow-y:auto; }
+    }
+    @media (max-width:640px) {
+      .rw { --rw-gap:12px; }
+      .rw-main { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); column-gap:var(--rw-gap); }
+      .rw-top, .rw-row { display:contents; }
+      .rw-top .rw-cell { display:block; grid-row:auto !important; grid-column:auto; }
+      .rw-top .rw-hero { grid-column:1 / -1; }
+      .rw-top .rw-hero .rw-poster { aspect-ratio:2 / 3; }
+      .rw-hm { grid-template-columns:repeat(3,minmax(0,1fr)); }
+      .rw-cell:not(.rw-hero) .rw-cap { gap:6px; padding:8px 0 20px; }
+      .rw-cell:not(.rw-hero) .rw-n { font-size:25px; }
+      .rw-cell:not(.rw-hero) .rw-title { font-size:13.5px; } .rw-cell:not(.rw-hero) .rw-meta { font-size:12px; }
+      .rw-cell:not(.rw-hero) .rw-x { width:30px; height:30px; }
+      .rw-hero .rw-n { font-size:64px; } .rw-hero .rw-title { font-size:23px; }
+    }
+
     /* top 10 export */
     .ex-btn { margin-left:auto; display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:0 14px; cursor:pointer; }
     .ex-bar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
@@ -5642,31 +5699,84 @@
     return kept.map(l => { let t = l; while (t.length > 1 && ctx.measureText(t).width > max) t = t.replace(/.…?$/, '…'); return t; });
   }
 
+  // the graphic takes its colour from the #1 poster: strongest hue, as an oklch hue + chroma
+  function exTint(img) {
+    if (!img) return { h:60, c:.02 };
+    const cv = document.createElement('canvas'); cv.width = 48; cv.height = 72;
+    const g = cv.getContext('2d'); g.drawImage(img, 0, 0, 48, 72);
+    const px = g.getImageData(0, 0, 48, 72).data, bins = Array.from({ length:24 }, () => ({ w:0, a:0, b:0 }));
+    const lin = v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
+    let total = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      const r = lin(px[i]), gr = lin(px[i + 1]), bl = lin(px[i + 2]);
+      const l = Math.cbrt(.4122 * r + .5363 * gr + .0515 * bl), m = Math.cbrt(.2119 * r + .6807 * gr + .1074 * bl), n = Math.cbrt(.0883 * r + .2817 * gr + .63 * bl);
+      const L = .2105 * l + .7936 * m - .0041 * n, a = 1.978 * l - 2.4286 * m + .4506 * n, b = .0259 * l + .7828 * m - .8087 * n;
+      if (L < .15 || L > .97) continue;
+      const c = Math.hypot(a, b), q = bins[Math.floor(((Math.atan2(b, a) + Math.PI) / (2 * Math.PI)) * 23.999)];
+      q.w += c; q.a += a * c; q.b += b * c; total++;
+    }
+    const top = bins.reduce((x, y) => y.w > x.w ? y : x);
+    if (!top.w) return { h:60, c:.02 };
+    return { h:(Math.atan2(top.b, top.a) * 180 / Math.PI + 360) % 360, c:Math.hypot(top.a, top.b) / top.w };
+  }
+
+  function exStarRow(ctx, rating, x, base, size, on, off) {
+    const R = size / 2, step = size * 1.1;
+    for (let i = 0; i < 5; i++) {
+      const cx = x + R + i * step, cy = base - R * .72;
+      const path = new Path2D();
+      for (let k = 0; k < 10; k++) {
+        const r = k % 2 ? R * .45 : R, t = -Math.PI / 2 + k * Math.PI / 5;
+        path[k ? 'lineTo' : 'moveTo'](cx + r * Math.cos(t), cy + r * Math.sin(t));
+      }
+      path.closePath();
+      ctx.fillStyle = off; ctx.fill(path);
+      const part = Math.min(1, Math.max(0, rating - i));
+      if (part > 0) { ctx.save(); ctx.beginPath(); ctx.rect(cx - R, cy - R, size * part, size); ctx.clip(); ctx.fillStyle = on; ctx.fill(path); ctx.restore(); }
+    }
+    return step * 5;
+  }
+
   // poster wall: #1 spans two columns, #2-5 sit beside it, #6-10 run underneath, then smaller honourable mentions
   async function exDraw(list) {
     const items = list.items, hm = list.hm;
+    const css = getComputedStyle(document.documentElement);
+    const ui = getComputedStyle(document.body).fontFamily, display = css.getPropertyValue('--font-display').trim() || ui;
     const [posters, hmPosters] = await Promise.all([
       Promise.all(items.map((m, i) => exPoster(m.posterPath, i === 0))),
       Promise.all(hm.map(m => exLoad(m.posterPath, 'w500'))),
+      ...[`700 80px ${display}`, `600 40px ${ui}`, `400 40px ${ui}`].map(f => document.fonts.load(f).catch(() => null)),   // canvas won't wait for web fonts
     ]);
-    const W = 2160, PAD = 80, GAP = 40, ROW = 76, TOP = 236, IN = W - PAD * 2;
+    const W = 2160, PAD = 80, GAP = 40, ROW = 84, IN = W - PAD * 2;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = 10;
     const ctx = cv.getContext('2d');
-    const font = getComputedStyle(document.body).fontFamily;
-    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#e06c1c';
-    const set = (weight, size, color) => { ctx.font = `${weight} ${size}px ${font}`; ctx.fillStyle = color; };
+    const tint = exTint(posters[0]), hue = tint.h.toFixed(1);
+    const C = {
+      ground:`oklch(0.3 ${Math.min(.08, Math.max(.014, tint.c * .8)).toFixed(3)} ${hue})`,
+      band:`oklch(0.22 ${Math.min(.06, Math.max(.012, tint.c * .6)).toFixed(3)} ${hue})`,
+      bright:`oklch(0.87 ${Math.min(.12, Math.max(.035, tint.c * 1.1)).toFixed(3)} ${hue})`,
+      soft:`oklch(0.82 0.02 ${hue})`, dim:'rgba(255,255,255,.17)', white:'#ffffff',
+    };
+    const set = (weight, size, color, family = ui) => { ctx.font = `${weight} ${size}px ${family}`; ctx.fillStyle = color; };
 
-    // caption sizes (first = first title baseline, meta / stars = distance to the next baseline)
+    // the headline runs the full width of the posters
+    set(700, 100, C.white, display);
+    const head = Math.min(250, 100 * IN / ctx.measureText(list.title).width);
+    const headBase = PAD + head * .72, TOP = Math.round(headBase + head * .24 + 48);
+
+    // caption: rank numeral on the left; title, director, then stars and year beside it
     const SIZES = {
-      hero: { title:72, lead:80, first:84, meta:64, metaSize:44, stars:66, starSize:50 },
-      main: { title:38, lead:44, first:56, meta:42, metaSize:30, stars:42, starSize:34 },
-      mini: { title:32, lead:38, first:48, meta:36, metaSize:26, stars:36, starSize:28 },
+      hero: { num:176, title:74, lead:80, first:88, meta:62, metaSize:44, stars:66, starSize:46, yearSize:40 },
+      main: { num:86, title:37, lead:42, first:58, meta:42, metaSize:29, stars:44, starSize:28, yearSize:27 },
+      mini: { num:0, title:31, lead:36, first:48, meta:36, metaSize:25, stars:38, starSize:23, yearSize:23 },
     };
     const caption = (m, rank, w) => {
       const z = SIZES[rank === 1 ? 'hero' : rank ? 'main' : 'mini'];
-      set(600, z.title, '#ffffff');
-      const lines = exWrap(ctx, rank ? `${rank}. ${m.title}` : m.title, w, 2);
-      return { z, lines, h:z.first + (lines.length - 1) * z.lead + z.meta + (m.rating ? z.stars : 0) };
+      let dx = 0;
+      if (rank) { set(700, z.num, C.bright, display); dx = ctx.measureText(String(rank)).width + z.num * .2; }
+      set(600, z.title, C.white);
+      const lines = exWrap(ctx, m.title, w - dx, 2);
+      return { z, dx, lines, h:z.first + (lines.length - 1) * z.lead + (m.director ? z.meta : 0) + z.stars };
     };
     const rowCap = (ms, from, w) => Math.max(0, ...ms.map((m, i) => caption(m, from ? from + i : 0, w).h));
 
@@ -5679,36 +5789,44 @@
     const y6 = TOP + heroH + capUpper + ROW;
     const endTop = items.length > 5 ? y6 + h5 + rowCap(items.slice(5), 6, w5) : TOP + heroH + capUpper;
 
-    const spare = c => Math.ceil(hm.length / c) * c - hm.length;
-    const cols = hm.length <= 7 ? Math.max(5, hm.length) : [7, 6, 8].reduce((best, c) => spare(c) < spare(best) ? c : best);
+    const cols = rwCols(hm.length);
     const wm = (IN - GAP * (cols - 1)) / cols, hmH = wm * 1.5;
-    const hmHead = endTop + ROW + 70;   // heading baseline
+    const band = Math.round(endTop + PAD), hmHead = band + PAD + 54;   // darker band, then the heading baseline
     const hmRows = [];
-    let y = hmHead + 44;
-    for (let i = 0; i < hm.length; i += cols) { hmRows.push({ y, from:i }); y += hmH + rowCap(hm.slice(i, i + cols), 0, wm) + ROW; }
+    let y = hmHead + 48;
+    for (let i = 0; i < hm.length; i += cols) { hmRows.push({ y, from:i }); y += hmH + rowCap(hm.slice(i, i + cols), 0, wm) + ROW - 16; }
 
-    const H = Math.round((hm.length ? y - ROW : endTop) + PAD);
+    const H = Math.round((hm.length ? y - ROW + 16 : endTop) + PAD);
     cv.height = H;   // resizing clears the canvas state, so everything is drawn from here
     ctx.imageSmoothingQuality = 'high';
-    ctx.fillStyle = '#111111'; ctx.fillRect(0, 0, W, H);
-    set(700, 120, '#ffffff'); ctx.fillText(list.title, PAD - 6, PAD + 88);
+    ctx.fillStyle = C.ground; ctx.fillRect(0, 0, W, H);
+    set(700, head, C.white, display); ctx.fillText(list.title, PAD - head * .03, headBase);
 
     const cell = (m, img, rank, x, top, w, h) => {
       if (img) {
         const k = Math.max(w / img.width, h / img.height), sw = w / k, sh = h / k;
         ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x, top, w, h);
       } else {
-        ctx.fillStyle = '#2a2a2a'; ctx.fillRect(x, top, w, h);
+        ctx.fillStyle = C.dim; ctx.fillRect(x, top, w, h);
       }
-      const { z, lines } = caption(m, rank, w);
+      ctx.strokeStyle = 'rgba(255,255,255,.13)'; ctx.lineWidth = 2; ctx.strokeRect(x + 1, top + 1, w - 2, h - 2);   // keeps dark posters off the ground
+      const { z, dx, lines } = caption(m, rank, w);
+      const tx = x + dx, tw = w - dx;
       let ty = top + h + z.first;
-      lines.forEach((l, i) => ctx.fillText(l, x, ty + i * z.lead));
-      ty += (lines.length - 1) * z.lead + z.meta;
-      const meta = [m.releaseYear, m.director, rank === 1 && m.runtime ? `${m.runtime} min` : null].filter(Boolean).join(' · ');
-      let fs = z.metaSize; set(400, fs, '#b4b4b4');
-      while (fs > 20 && ctx.measureText(meta).width > w) set(400, --fs, '#b4b4b4');   // shrink before cutting a name short
-      ctx.fillText(exWrap(ctx, meta, w, 1)[0], x, ty);
-      if (m.rating) { set(400, z.starSize, accent); ctx.fillText(exStars(m.rating), x, ty + z.stars); }
+      if (rank) { set(700, z.num, C.bright, display); ctx.fillText(String(rank), x - z.num * .04, ty - z.title * .7 + z.num * .7); }
+      set(600, z.title, C.white);
+      lines.forEach((l, i) => ctx.fillText(l, tx, ty + i * z.lead));
+      ty += (lines.length - 1) * z.lead;
+      if (m.director) {
+        ty += z.meta;
+        let fs = z.metaSize; set(400, fs, C.soft);
+        while (fs > z.metaSize * .82 && ctx.measureText(m.director).width > tw) set(400, --fs, C.soft);   // shrink a little before cutting a name short
+        ctx.fillText(exWrap(ctx, m.director, tw, 1)[0], tx, ty);
+      }
+      ty += z.stars;
+      const used = m.rating ? exStarRow(ctx, m.rating, tx, ty, z.starSize, C.bright, C.dim) + z.starSize * .4 : 0;
+      set(400, z.yearSize, C.soft);
+      ctx.fillText([m.releaseYear, rank === 1 && m.runtime ? `${m.runtime} min` : null].filter(Boolean).join(' · '), tx + used, ty);
     };
 
     items.forEach((m, i) => {
@@ -5718,10 +5836,59 @@
       cell(m, img, i + 1, PAD + (i - 5) * (w5 + GAP), y6, w5, h5);
     });
     if (hm.length) {
-      set(700, 64, '#ffffff'); ctx.fillText('Honourable mentions', PAD - 3, hmHead);
+      ctx.fillStyle = C.band; ctx.fillRect(0, band, W, H - band);
+      set(700, 76, C.white, display); ctx.fillText('Honourable mentions', PAD - 3, hmHead);
       hmRows.forEach(r => hm.slice(r.from, r.from + cols).forEach((m, i) => cell(m, hmPosters[r.from + i], 0, PAD + i * (wm + GAP), r.y, wm, hmH)));
     }
     return new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('Could not create the image')), 'image/jpeg', 0.92));
+  }
+
+  /* ── RANKING WALL: the same layout as the exported graphic, with drag to reorder ── */
+  const rwCols = n => {   // columns for honourable mentions, picked to leave the fewest gaps
+    const spare = c => Math.ceil(n / c) * c - n;
+    return n <= 7 ? Math.max(5, n) : [7, 6, 8].reduce((best, c) => spare(c) < spare(best) ? c : best);
+  };
+  function RankWall({ items, hm, hmStart, drag, onOpen, onRemove, onSlotDrop, hmActions }) {
+    const cell = (m, rank, cls, actions) => (
+      <div key={m.id} className={`rw-cell ${cls} ${drag.id === m.id ? 'dragging' : ''} ${drag.over === m.id && drag.id !== m.id ? 'drag-over' : ''}`}
+        draggable tabIndex={0} aria-label={rank ? `${rank}. ${m.title}` : m.title}
+        onDragStart={e => drag.onStart(e, m.id)} onDragEnd={drag.onEnd}
+        onDragOver={e => (rank ? drag.onOver(e, m.id) : null)} onDrop={e => (rank ? drag.onDrop(e, m.id) : null)}
+        onClick={() => onOpen(m)} onKeyDown={e => { if (e.key === 'Enter' && e.target === e.currentTarget) onOpen(m); }}>
+        <div className="rw-poster">
+          {m.posterPath ? <img draggable={false} loading="lazy" alt="" src={`https://image.tmdb.org/t/p/${rank === 1 ? 'w780' : 'w500'}${m.posterPath}`} /> : <Icon name="film" size={28} />}
+          {rank && onRemove && <button className="rw-x" title="Remove from ranking" aria-label={`Remove ${m.title} from ranking`} onClick={e => { e.stopPropagation(); onRemove(m.id); }}><Icon name="x" size={16} /></button>}
+        </div>
+        <div className="rw-cap">
+          {rank && <span className="rw-n">{rank}</span>}
+          <div className="rw-info">
+            <div className="rw-title">{m.title}</div>
+            {m.director && <div className="rw-meta">{m.director}</div>}
+            <div className="rw-meta rw-line">{m.rating && <StarRating value={m.rating} readOnly size={rank === 1 ? 18 : 12} />}<span>{[m.releaseYear, rank === 1 && m.runtime ? `${m.runtime} min` : null].filter(Boolean).join(' · ')}</span></div>
+            {actions}
+          </div>
+        </div>
+      </div>
+    );
+    const slot = (rank, cls) => (
+      <div key={`slot${rank}`} className={`rw-cell rw-slot ${cls} ${drag.over === `slot${rank}` ? 'drag-over' : ''}`}
+        onDragOver={e => drag.onOver(e, `slot${rank}`)} onDrop={onSlotDrop}>
+        <div className="rw-poster"><span className="rw-n">{rank}</span></div><div className="rw-cap" />
+      </div>
+    );
+    const at = i => { const cls = i ? `rw-p${i + 1}` : 'rw-hero'; return items[i] ? cell(items[i], i + 1, cls) : slot(i + 1, cls); };
+    return (
+      <div className="rw">
+        <div className="rw-main">
+          <div className="rw-top">{[0, 1, 2, 3, 4].map(at)}</div>
+          <div className="rw-row">{[5, 6, 7, 8, 9].map(at)}</div>
+        </div>
+        {hm.length > 0 && <>
+          <h3 className="rw-hm-title">Honourable mentions</h3>
+          <div className="rw-hm" style={{ '--rw-cols':rwCols(hm.length) }}>{hm.map((m, i) => cell(m, hmStart ? hmStart + i : null, 'rw-mini', hmActions && hmActions(m)))}</div>
+        </>}
+      </div>
+    );
   }
 
   function ExportTopModal({ lists, initial, onClose }) {
@@ -6383,7 +6550,7 @@
         if (ranked.length>=10) { setDragId(null); setDragOver(null); return; }
         const newRanked=[...ranked]; newRanked.splice(targIdx,0,movies.find(m=>m.id===dragId));
         const reranked = newRanked.slice(0,10).map((m,i)=>({...m,yearRank:i+1}));
-        onUpdate(d=>({...d, movies:d.movies.map(m=>{const r=reranked.find(x=>x.id===m.id); return r||{...m,yearRank:null};})}));
+        onUpdate(d=>({...d, movies:d.movies.map(m=>{const r=reranked.find(x=>x.id===m.id); return r||m;})}));
       } else {
         const newRanked=[...ranked]; const [item]=newRanked.splice(dragIdx,1); newRanked.splice(targIdx,0,item);
         const reranked=newRanked.map((m,i)=>({...m,yearRank:i+1}));
@@ -6391,6 +6558,14 @@
       }
       setDragId(null); setDragOver(null);
     }
+    // dropping on an empty slot: add an unranked film, or move a ranked one to the end
+    function onRankSlotDrop(e) {
+      if (dragId && ranked.some(m=>m.id===dragId)) return onRankDrop(e, ranked[ranked.length-1].id);
+      e.preventDefault();
+      if (dragId) addToRankings(dragId);
+      setDragId(null); setDragOver(null);
+    }
+    const endDrag = () => { setDragId(null); setDragOver(null); };
     function addToRankings(id) {
       const ranked=yearMovies.filter(m=>m.yearRank!=null);
       if (ranked.length>=10) return;
@@ -6428,7 +6603,7 @@
     const rated = yearMovies.filter(m=>m.rating!=null);
     const avgRating = rated.length ? (rated.reduce((s,m)=>s+(m.rating||0),0)/rated.length).toFixed(1) : null;
     const ranked = yearMovies.filter(m=>m.yearRank!=null).sort((a,b)=>a.yearRank-b.yearRank);
-    const hmMovies = yearMovies.filter(m=>m.yearRank==null && m.honourableMention);
+    const hmMovies = yearMovies.filter(m=>m.yearRank==null && m.honourableMention).sort((a,b)=>(b.rating||0)-(a.rating||0)||a.title.localeCompare(b.title));
     const unranked = yearMovies.filter(m=>m.yearRank==null && !m.honourableMention);
 
     function toggleHM(id) {
@@ -7198,51 +7373,14 @@
                 <div style={{fontSize:13,color:'var(--text2)'}}>{ranked.length}/10 ranked</div>
                 {ranked.length > 0 && <button className="ghost-btn ex-btn" onClick={()=>setExportKey(String(year))}><Icon name="download" size={14} /> Export</button>}
               </div>
-              <div style={{fontSize:11,color:'var(--text3)',marginBottom:14}}>Drag to reorder (press and hold on touch) · Click the # to remove from ranking</div>
-              <div className="mv-rank-list">
-                {ranked.map(movie=>(
-                  <div key={movie.id}
-                    className={`mv-rank-item ${dragId===movie.id?'dragging':''} ${dragOver===movie.id&&dragId!==movie.id?'drag-over':''}`}
-                    draggable onDragStart={e=>onRankDragStart(e,movie.id)} onDragOver={e=>onRankDragOver(e,movie.id)}
-                    onDrop={e=>onRankDrop(e,movie.id)} onDragEnd={()=>{setDragId(null);setDragOver(null);}}>
-                    <div className={`mv-rank-num ${movie.yearRank<=3?'top3':''}`} title="Click to remove from ranking" style={{cursor:'pointer'}} onClick={e=>{e.stopPropagation();removeFromRankings(movie.id);}}>
-                      #{movie.yearRank}
-                    </div>
-                    <div className="mv-rank-poster-sm"><Poster movie={movie}/></div>
-                    <div className="mv-rank-info">
-                      <div className="mv-rank-film-title">{movie.title}</div>
-                      <div className="mv-rank-film-meta">{[movie.director, movie.releaseYear, movie.runtime?`${movie.runtime}m`:null].filter(Boolean).join(' · ')}</div>
-                    </div>
-                    {movie.rating && <StarRating value={movie.rating} readOnly size={14}/>}
-                  </div>
-                ))}
-                {[...Array(Math.max(0,10-ranked.length))].map((_,i)=>(
-                  <div key={`slot${i}`} style={{background:'var(--surface)',border:'1px dashed var(--border)',borderRadius:10,padding:'11px 16px',display:'flex',alignItems:'center',gap:14}}>
-                    <div style={{fontSize:20,fontWeight:900,color:'var(--text3)',minWidth:34,textAlign:'center'}}>#{ranked.length+i+1}</div>
-                    <div style={{fontSize:13,color:'var(--text3)',fontStyle:'italic'}}>empty slot</div>
-                  </div>
-                ))}
-              </div>
-              {/* Honourable Mentions section */}
-              {hmMovies.length > 0 && (
-                <div className="mv-hm-section">
-                  <div className="mv-hm-title">🏅 Honourable Mentions</div>
-                  {hmMovies.map(movie=>(
-                    <div key={movie.id} className="mv-hm-item" onClick={()=>setModal({movie})}>
-                      <div className="mv-rank-poster-sm"><Poster movie={movie}/></div>
-                      <div className="mv-rank-info">
-                        <div className="mv-rank-film-title">{movie.title}</div>
-                        <div className="mv-rank-film-meta">{[movie.director, movie.releaseYear, movie.runtime?`${movie.runtime}m`:null].filter(Boolean).join(' · ')}</div>
-                      </div>
-                      {movie.rating && <StarRating value={movie.rating} readOnly size={14}/>}
-                      <button className="mv-hm-remove-btn" onClick={e=>{e.stopPropagation();toggleHM(movie.id);}}>Remove HM</button>
-                      {ranked.length < 10 && (
-                        <button className="mv-hm-btn" onClick={e=>{e.stopPropagation();addToRankings(movie.id);}}>+ Rank</button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
+              <p className="rw-help">Drag to reorder (press and hold on touch). Click a film to edit it.</p>
+              <div className={unranked.length ? 'rw-split' : ''}>
+              <RankWall items={ranked} hm={hmMovies} onOpen={movie=>setModal({movie})} onRemove={removeFromRankings} onSlotDrop={onRankSlotDrop}
+                drag={{ id:dragId, over:dragOver, onStart:onRankDragStart, onOver:onRankDragOver, onDrop:onRankDrop, onEnd:endDrag }}
+                hmActions={movie => <div className="rw-acts">
+                  {ranked.length < 10 && <button className="mv-hm-btn" onClick={e=>{e.stopPropagation();addToRankings(movie.id);}}>Rank</button>}
+                  <button className="mv-hm-btn" aria-label={`Remove ${movie.title} from honourable mentions`} onClick={e=>{e.stopPropagation();toggleHM(movie.id);}}>Remove</button>
+                </div>} />
 
               {/* Not yet ranked */}
               {unranked.length > 0 && (
@@ -7265,6 +7403,7 @@
                   ))}
                 </div>
               )}
+              </div>
             </div>
           )}
 
@@ -7285,68 +7424,10 @@
                     <div className="mv-empty-sub">Add a film and tick "Add to All Time list" to start building your favourites.</div>
                   </div>
                 ) : <>
-                  {/* Letterboxd banner — top 4 all-time */}
-                  {allTimeMovies.length > 0 && (
-                    <div className="mv-top4" style={{marginBottom:24}}>
-                      {allTimeMovies.slice(0,4).map((movie,i)=>(
-                        <div key={movie.id} className="mv-top4-item" onClick={()=>setModal({movie})}>
-                          {movie.posterPath
-                            ? <img className="mv-top4-poster" src={TMDB_IMG+movie.posterPath} alt={movie.title}/>
-                            : <div className="mv-top4-poster-fb"><Icon name="film" size={30} /></div>}
-                          <div className="mv-top4-overlay"/>
-                          <div className="mv-top4-info">
-                            <div className="mv-top4-rank">#{i+1}</div>
-                            <div className="mv-top4-title">{movie.title}</div>
-                            {movie.director && <div className="mv-top4-dir">{movie.director}</div>}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  <div style={{fontSize:11,color:'var(--text3)',marginBottom:12}}>Drag to reorder (press and hold on touch) · Click a film to edit</div>
-                  {/* Top 10 */}
-                  <div style={{fontSize:11,fontWeight:700,color:'var(--accent)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:8}}>Top 10</div>
-                  <div className="mv-rank-list" style={{maxWidth:680,marginBottom:24}}>
-                    {allTimeMovies.slice(0,10).map((movie,i)=>(
-                      <div key={movie.id}
-                        className={`mv-rank-item ${dragId===movie.id?'dragging':''} ${dragOver===movie.id&&dragId!==movie.id?'drag-over':''}`}
-                        draggable onDragStart={e=>onAtDragStart(e,movie.id)} onDragOver={e=>onAtDragOver(e,movie.id)}
-                        onDrop={e=>onAtDrop(e,movie.id)} onDragEnd={()=>{setDragId(null);setDragOver(null);}}
-                        onClick={()=>setModal({movie})}>
-                        <div className={`mv-rank-num ${i<3?'top3':''}`}>{i+1}</div>
-                        <div className="mv-rank-poster-sm"><Poster movie={movie}/></div>
-                        <div className="mv-rank-info">
-                          <div className="mv-rank-film-title">{movie.title}</div>
-                          <div className="mv-rank-film-meta">{[movie.director, movie.releaseYear].filter(Boolean).join(' · ')}</div>
-                        </div>
-                        {movie.rating && <StarRating value={movie.rating} readOnly size={14}/>}
-                      </div>
-                    ))}
-                  </div>
-                  {/* Beyond top 10 */}
-                  {allTimeMovies.length > 10 && (
-                    <>
-                      <div style={{fontSize:11,fontWeight:700,color:'var(--text3)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:8,paddingTop:4,borderTop:'1px solid var(--border)'}}>Beyond the Top 10</div>
-                      <div className="mv-rank-list" style={{maxWidth:680}}>
-                        {allTimeMovies.slice(10).map((movie,i)=>(
-                          <div key={movie.id}
-                            className={`mv-rank-item ${dragId===movie.id?'dragging':''} ${dragOver===movie.id&&dragId!==movie.id?'drag-over':''}`}
-                            draggable onDragStart={e=>onAtDragStart(e,movie.id)} onDragOver={e=>onAtDragOver(e,movie.id)}
-                            onDrop={e=>onAtDrop(e,movie.id)} onDragEnd={()=>{setDragId(null);setDragOver(null);}}
-                            onClick={()=>setModal({movie})}
-                            style={{opacity:.75}}>
-                            <div className="mv-rank-num" style={{fontSize:16,color:'var(--text3)'}}>{i+11}</div>
-                            <div className="mv-rank-poster-sm"><Poster movie={movie}/></div>
-                            <div className="mv-rank-info">
-                              <div className="mv-rank-film-title">{movie.title}</div>
-                              <div className="mv-rank-film-meta">{[movie.director, movie.releaseYear].filter(Boolean).join(' · ')}</div>
-                            </div>
-                            {movie.rating && <StarRating value={movie.rating} readOnly size={13}/>}
-                          </div>
-                        ))}
-                      </div>
-                    </>
-                  )}
+                  <p className="rw-help">Drag to reorder (press and hold on touch). Click a film to edit it.</p>
+                  <RankWall items={allTimeMovies.slice(0,10)} hm={allTimeMovies.slice(10)} hmStart={11} onOpen={movie=>setModal({movie})}
+                    onSlotDrop={e=>onAtDrop(e, allTimeMovies[allTimeMovies.length-1].id)}
+                    drag={{ id:dragId, over:dragOver, onStart:onAtDragStart, onOver:onAtDragOver, onDrop:onAtDrop, onEnd:endDrag }} />
                 </>
               )}
 
